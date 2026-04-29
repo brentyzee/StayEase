@@ -1,24 +1,36 @@
-import logo from './logo.svg';
-import './App.css';
+import { Routes, Route } from "react-router-dom";
+import Home from "./pages/Home";
+import Login from "./pages/Login";
+import Signup from "./pages/Signup";
+import RoomDetails from "./pages/RoomDetails";
+import ProtectedRoute from "./components/ProtectedRoute";
+import MyBookings from "./pages/MyBookings";
+import AdminLogin from "./pages/AdminLogin";
+import AdminDashboard from "./pages/AdminDashboard";
 
 function App() {
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <Routes>
+
+      {/* PUBLIC ROUTES */}
+      <Route path="/" element={<Home />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
+<Route path="/my-bookings" element={<MyBookings />} />
+<Route path="/admin-login" element={<AdminLogin />} />
+<Route path="/admin" element={<AdminDashboard />} />
+<Route path="/admin-dashboard" element={<AdminDashboard />} />
+      {/* PROTECTED ROUTE */}
+      <Route
+        path="/room"
+        element={
+          <ProtectedRoute>
+            <RoomDetails />
+          </ProtectedRoute>
+        }
+      />
+
+    </Routes>
   );
 }
 
