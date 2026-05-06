@@ -6,7 +6,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.authtoken.models import Token
 
-from .models import Booking
+from .models import Booking, Room
 
 
 # ================= SIGNUP =================
@@ -53,32 +53,38 @@ def login(request):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def create_booking(request):
-    booking = Booking.objects.create(
-        user=request.user,
-        room_name=request.data.get("room_name"),
-        price=request.data.get("price"),
-        check_in=request.data.get("check_in"),
-        check_out=request.data.get("check_out"),
-        guests=request.data.get("guests"),
-    )
+    try:
+        room = Room.objects.get(id=request.data.get("room_id"))
 
-    return Response({"message": "Booking created"})
+        Booking.objects.create(
+            user=request.user,
+            room=room,
+            check_in=request.data.get("check_in"),
+            check_out=request.data.get("check_out"),
+            guests=request.data.get("guests"),
+        )
+
+        return Response({"message": "Booking created"})
+
+    except Room.DoesNotExist:
+        return Response({"error": "Room not found"}, status=404)
 
 
 # ================= GET MY BOOKINGS =================
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def my_bookings(request):
-    bookings = Booking.objects.filter(user=request.user)
+    bookings = Booking.objects.select_related("room").filter(user=request.user)
 
     data = [
         {
-            "room_name": b.room_name,
-            "price": b.price,
+            "id": b.id,
+            "room_name": b.room.name,
+            "price": b.room.price,
             "check_in": b.check_in,
             "check_out": b.check_out,
             "guests": b.guests,
-            "status": b.status,   # ✅ include status
+            "status": b.status,
         }
         for b in bookings
     ]
@@ -102,36 +108,40 @@ def admin_login(request):
             "first_name": user.first_name
         })
 
-    return Response({"error": "Not authorized as admin"}, status=403)
+    return Response({"error": "Not authorized"}, status=403)
 
 
 # ================= ADMIN DASHBOARD =================
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def admin_dashboard(request):
-
     if not request.user.is_staff:
         return Response({"error": "Unauthorized"}, status=403)
 
     users = User.objects.all().values("id", "username", "email")
 
-    bookings = Booking.objects.all().values(
-        "id",              # ✅ REQUIRED for delete/update
-        "room_name",
-        "price",
-        "check_in",
-        "check_out",
-        "guests",
-        "status"          # ✅ REQUIRED for UI
-    )
+    bookings = Booking.objects.select_related("room").all()
+
+    booking_data = [
+        {
+            "id": b.id,
+            "room_name": b.room.name,
+            "price": b.room.price,
+            "check_in": b.check_in,
+            "check_out": b.check_out,
+            "guests": b.guests,
+            "status": b.status,
+        }
+        for b in bookings
+    ]
 
     return Response({
         "users": list(users),
-        "bookings": list(bookings)
+        "bookings": booking_data
     })
 
 
-# ================= ADMIN: DELETE BOOKING =================
+# ================= DELETE BOOKING =================
 @api_view(['DELETE'])
 @permission_classes([IsAuthenticated])
 def delete_booking(request, id):
@@ -146,7 +156,7 @@ def delete_booking(request, id):
         return Response({"error": "Not found"}, status=404)
 
 
-# ================= ADMIN: UPDATE STATUS =================
+# ================= UPDATE STATUS =================
 @api_view(['PUT'])
 @permission_classes([IsAuthenticated])
 def update_booking_status(request, id):
@@ -155,13 +165,7 @@ def update_booking_status(request, id):
 
     try:
         booking = Booking.objects.get(id=id)
-
-        status = request.data.get("status")
-
-        if status not in ["pending", "approved", "rejected"]:
-            return Response({"error": "Invalid status"}, status=400)
-
-        booking.status = status
+        booking.status = request.data.get("status")
         booking.save()
 
         return Response({"message": "Updated"})
@@ -169,21 +173,100 @@ def update_booking_status(request, id):
         return Response({"error": "Not found"}, status=404)
 
 
-# ================= ADMIN: ANALYTICS =================
+# ================= ADMIN ANALYTICS =================
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def admin_analytics(request):
     if not request.user.is_staff:
         return Response({"error": "Unauthorized"}, status=403)
 
-    bookings = Booking.objects.all()
+    bookings = Booking.objects.select_related("room").all()
 
     total_bookings = bookings.count()
     total_revenue = sum(
-        b.price for b in bookings if b.status == "approved"
+        b.room.price for b in bookings if b.status == "approved"
     )
 
     return Response({
         "total_bookings": total_bookings,
         "total_revenue": total_revenue,
     })
+
+
+# ================= GET ROOMS =================
+@api_view(['GET'])
+def get_rooms(request):
+    rooms = Room.objects.all()
+
+    data = [
+        {
+            "id": r.id,
+            "name": r.name,
+            "price": r.price,
+            "image": r.image.url if r.image else None,  # ✅ URL FOR IMAGE
+        }
+        for r in rooms
+    ]
+
+    return Response(data)
+
+
+# ================= ADD ROOM (ADMIN) =================
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def add_room(request):
+    if not request.user.is_staff:
+        return Response({"error": "Unauthorized"}, status=403)
+
+    name = request.data.get("name")
+    price = request.data.get("price")
+    image = request.FILES.get("image")  # ✅ FILE HERE
+
+    room = Room.objects.create(
+        name=name,
+        price=price,
+        image=image
+    )
+
+    return Response({"message": "Room added"})
+
+
+# ================= UPDATE ROOM =================
+@api_view(['PUT'])
+@permission_classes([IsAuthenticated])
+def update_room(request, id):
+    if not request.user.is_staff:
+        return Response({"error": "Unauthorized"}, status=403)
+
+    try:
+        room = Room.objects.get(id=id)
+
+        room.name = request.data.get("name", room.name)
+        room.price = request.data.get("price", room.price)
+
+        # optional image update
+        if request.FILES.get("image"):
+            room.image = request.FILES.get("image")
+
+        room.save()
+
+        return Response({"message": "Room updated"})
+
+    except Room.DoesNotExist:
+        return Response({"error": "Room not found"}, status=404)
+
+
+# ================= DELETE ROOM =================
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def delete_room(request, id):
+    if not request.user.is_staff:
+        return Response({"error": "Unauthorized"}, status=403)
+
+    try:
+        room = Room.objects.get(id=id)
+        room.delete()
+        return Response({"message": "Room deleted"})
+    except Room.DoesNotExist:
+        return Response({"error": "Room not found"}, status=404)

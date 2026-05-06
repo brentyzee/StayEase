@@ -1,85 +1,68 @@
-import React from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 function Navbar({ minimal }) {
   const navigate = useNavigate();
-
   const token = localStorage.getItem("token");
-  const name = localStorage.getItem("name");
 
   const handleLogout = () => {
-    localStorage.clear();
+    localStorage.removeItem("token");
     navigate("/login");
   };
 
+  const scrollTo = (id) => {
+    if (window.location.pathname !== "/") {
+      navigate("/");
+      setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+      }, 300);
+    } else {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
   return (
-    <div className="fixed top-0 left-0 w-full z-50 bg-white shadow-sm">
+    <div className="fixed top-0 w-full bg-white shadow z-50 px-10 py-4 flex justify-between items-center">
 
-      <div className="flex justify-between items-center px-10 py-4">
+      <h1 className="font-bold text-xl cursor-pointer" onClick={() => scrollTo("home")}>
+        Zenvora
+      </h1>
 
-        {/* LEFT SIDE */}
-        <div className="flex items-center gap-6">
+      {!minimal && (
+        <div className="flex gap-6 text-gray-700">
 
-          {/* LOGO */}
-          <h1
-            onClick={() => navigate("/")}
-            className="text-xl font-semibold cursor-pointer"
-          >
-            StayEase
-          </h1>
+          <button onClick={() => scrollTo("home")}>Home</button>
+          <button onClick={() => scrollTo("rooms")}>Rooms</button>
+          <button onClick={() => scrollTo("about")}>About</button>
+          <button onClick={() => scrollTo("contact")}>Contact</button>
 
-          {!minimal && token && (
-            <button
-              onClick={() => navigate("/my-bookings")}
-              className="text-sm text-gray-600 hover:text-black"
-            >
-              My Bookings
-            </button>
-          )}
+          <button onClick={() => navigate("/my-bookings")} className="text-blue-600">
+            My Bookings
+          </button>
 
         </div>
+      )}
 
-        {/* CENTER MENU */}
-        {!minimal && (
-          <div className="hidden md:flex gap-8 text-gray-600 text-sm">
+      {/* RIGHT SIDE */}
+      <div className="flex items-center gap-4">
 
-            <button onClick={() => navigate("/")}>Home</button>
-            <button onClick={() => navigate("/")}>Rooms</button>
-            <button onClick={() => navigate("/")}>About</button>
-            <button onClick={() => navigate("/")}>Amenities</button>
-            <button onClick={() => navigate("/")}>Contact</button>
-
-          </div>
+        {token ? (
+          <button
+            onClick={handleLogout}
+            className="bg-black text-white px-4 py-2 rounded-lg"
+          >
+            Logout
+          </button>
+        ) : (
+          <button
+            onClick={() => navigate("/login")}
+            className="bg-black text-white px-4 py-2 rounded-lg"
+          >
+            Login
+          </button>
         )}
 
-        {/* RIGHT SIDE */}
-        <div className="flex items-center gap-4">
-
-          {token ? (
-            <>
-              <span className="text-sm text-gray-600">
-                Hello, {name}
-              </span>
-
-              <button
-                onClick={handleLogout}
-                className="bg-black text-white px-4 py-2 rounded"
-              >
-                Logout
-              </button>
-            </>
-          ) : (
-            <button
-              onClick={() => navigate("/login")}
-              className="bg-black text-white px-4 py-2 rounded"
-            >
-              Login
-            </button>
-          )}
-
-        </div>
-
       </div>
+
     </div>
   );
 }

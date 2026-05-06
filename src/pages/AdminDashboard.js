@@ -8,50 +8,119 @@ function AdminDashboard() {
     total_revenue: 0,
   });
 
+  const [rooms, setRooms] = useState([]);
+  const [editingRoom, setEditingRoom] = useState(null);
+
+  const [roomName, setRoomName] = useState("");
+  const [price, setPrice] = useState("");
+  const [image, setImage] = useState(null);
+
   const token = localStorage.getItem("token");
 
   useEffect(() => {
-    const fetchData = async () => {
-      const res = await fetch("http://127.0.0.1:8000/api/admin-dashboard/", {
-        headers: {
-          Authorization: `Token ${token}`,
-        },
-      });
-
-      const result = await res.json();
-      setData(result);
-    };
-
-    const fetchAnalytics = async () => {
-      const res = await fetch("http://127.0.0.1:8000/api/admin/analytics/", {
-        headers: {
-          Authorization: `Token ${token}`,
-        },
-      });
-
-      const result = await res.json();
-      setAnalytics(result);
-    };
-
-    fetchData();
+    fetchDashboard();
     fetchAnalytics();
-  }, []);
+    fetchRooms();
+  }, [token]);
 
-  // DELETE BOOKING
-  const deleteBooking = async (id) => {
-    await fetch(`http://127.0.0.1:8000/api/admin/delete-booking/${id}/`, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Token ${token}`,
-      },
+  const fetchDashboard = async () => {
+    const res = await fetch("http://127.0.0.1:8000/api/admin-dashboard/", {
+      headers: { Authorization: `Token ${token}` },
     });
-
-    window.location.reload();
+    const result = await res.json();
+    setData(result);
   };
 
-  // UPDATE STATUS
+  const fetchAnalytics = async () => {
+    const res = await fetch("http://127.0.0.1:8000/api/admin-analytics/", {
+      headers: { Authorization: `Token ${token}` },
+    });
+    const result = await res.json();
+    setAnalytics(result);
+  };
+
+  const fetchRooms = async () => {
+    const res = await fetch("http://127.0.0.1:8000/api/rooms/");
+    const result = await res.json();
+    setRooms(result);
+  };
+
+  const addRoom = async () => {
+    const formData = new FormData();
+    formData.append("name", roomName);
+    formData.append("price", price);
+    if (image) formData.append("image", image);
+
+    const res = await fetch("http://127.0.0.1:8000/api/add-room/", {
+      method: "POST",
+      headers: { Authorization: `Token ${token}` },
+      body: formData,
+    });
+
+    const data = await res.json();
+
+    if (res.ok) {
+      alert("Room added!");
+      resetForm();
+      fetchRooms();
+    } else {
+      alert(data.error);
+    }
+  };
+
+  const startEdit = (room) => {
+    setEditingRoom(room);
+    setRoomName(room.name);
+    setPrice(room.price);
+  };
+
+  const updateRoom = async () => {
+    const formData = new FormData();
+    formData.append("name", roomName);
+    formData.append("price", price);
+    if (image) formData.append("image", image);
+
+    const res = await fetch(
+      `http://127.0.0.1:8000/api/update-room/${editingRoom.id}/`,
+      {
+        method: "PUT",
+        headers: { Authorization: `Token ${token}` },
+        body: formData,
+      }
+    );
+
+    if (res.ok) {
+      alert("Room updated!");
+      resetForm();
+      fetchRooms();
+    }
+  };
+
+  const deleteRoom = async (id) => {
+    await fetch(`http://127.0.0.1:8000/api/delete-room/${id}/`, {
+      method: "DELETE",
+      headers: { Authorization: `Token ${token}` },
+    });
+    fetchRooms();
+  };
+
+  const resetForm = () => {
+    setEditingRoom(null);
+    setRoomName("");
+    setPrice("");
+    setImage(null);
+  };
+
+  const deleteBooking = async (id) => {
+    await fetch(`http://127.0.0.1:8000/api/delete-booking/${id}/`, {
+      method: "DELETE",
+      headers: { Authorization: `Token ${token}` },
+    });
+    fetchDashboard();
+  };
+
   const updateStatus = async (id, status) => {
-    await fetch(`http://127.0.0.1:8000/api/admin/update-booking/${id}/`, {
+    await fetch(`http://127.0.0.1:8000/api/update-booking/${id}/`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -59,50 +128,149 @@ function AdminDashboard() {
       },
       body: JSON.stringify({ status }),
     });
-
-    window.location.reload();
+    fetchDashboard();
   };
 
   return (
-    <div className="min-h-screen bg-gray-100">
-
+    <div className="min-h-screen bg-gray-50">
       <Navbar minimal={true} />
 
-      <div className="pt-24 px-10">
+      <div className="pt-24 px-6 md:px-12 max-w-7xl mx-auto">
 
-        <h1 className="text-3xl font-semibold mb-6 text-gray-900">
+        {/* HEADER */}
+        <h1 className="text-4xl font-light text-gray-900 mb-10">
           Admin Dashboard
         </h1>
 
         {/* ANALYTICS */}
-        <div className="grid md:grid-cols-2 gap-6 mb-10">
-          <div className="bg-white p-6 rounded-xl shadow border">
+        <div className="grid md:grid-cols-2 gap-6 mb-12">
+          <div className="bg-white p-6 rounded-2xl shadow-sm border hover:shadow-md transition">
             <p className="text-gray-500 text-sm">Total Bookings</p>
-            <h2 className="text-2xl font-semibold">
+            <h2 className="text-3xl font-semibold mt-2">
               {analytics.total_bookings}
             </h2>
           </div>
 
-          <div className="bg-white p-6 rounded-xl shadow border">
+          <div className="bg-white p-6 rounded-2xl shadow-sm border hover:shadow-md transition">
             <p className="text-gray-500 text-sm">Total Revenue</p>
-            <h2 className="text-2xl font-semibold">
+            <h2 className="text-3xl font-semibold mt-2">
               ₱{analytics.total_revenue}
             </h2>
           </div>
         </div>
 
+        {/* ADD / EDIT ROOM */}
+        <div className="mb-12">
+          <h2 className="text-2xl font-semibold mb-4 text-gray-800">
+            {editingRoom ? "Edit Room" : "Add Room"}
+          </h2>
+
+          <div className="bg-white p-6 rounded-2xl shadow-sm border grid md:grid-cols-4 gap-4">
+
+            <input
+              value={roomName}
+              onChange={(e) => setRoomName(e.target.value)}
+              placeholder="Room Name"
+              className="border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
+            />
+
+            <input
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              placeholder="Price"
+              className="border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-black"
+            />
+
+            <input
+              type="file"
+              onChange={(e) => setImage(e.target.files[0])}
+              className="border rounded-lg px-3 py-2"
+            />
+
+            <div className="flex gap-2">
+              {editingRoom ? (
+                <>
+                  <button
+                    onClick={updateRoom}
+                    className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg w-full"
+                  >
+                    Update
+                  </button>
+                  <button
+                    onClick={resetForm}
+                    className="bg-gray-300 hover:bg-gray-400 text-black px-4 py-2 rounded-lg w-full"
+                  >
+                    Cancel
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={addRoom}
+                  className="bg-black hover:bg-gray-800 text-white px-4 py-2 rounded-lg w-full"
+                >
+                  Add
+                </button>
+              )}
+            </div>
+
+          </div>
+        </div>
+
+        {/* ROOMS */}
+        <div className="mb-12">
+          <h2 className="text-2xl font-semibold mb-6 text-gray-800">
+            Rooms
+          </h2>
+
+          <div className="grid md:grid-cols-3 gap-6">
+
+            {rooms.map((room) => (
+              <div
+                key={room.id}
+                className="bg-white rounded-2xl shadow-sm border overflow-hidden hover:shadow-lg transition"
+              >
+                <img
+                  src={`http://127.0.0.1:8000${room.image}`}
+                  className="w-full h-48 object-cover"
+                />
+
+                <div className="p-5">
+                  <h3 className="font-semibold text-lg text-gray-900">
+                    {room.name}
+                  </h3>
+                  <p className="text-gray-600">₱{room.price}</p>
+
+                  <div className="flex gap-2 mt-4">
+                    <button
+                      onClick={() => startEdit(room)}
+                      className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded-lg w-full"
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      onClick={() => deleteRoom(room.id)}
+                      className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg w-full"
+                    >
+                      Delete
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+          </div>
+        </div>
+
         {/* USERS */}
-        <div className="mb-10">
-          <h2 className="text-xl font-semibold mb-4 text-gray-800">
+        <div className="mb-12">
+          <h2 className="text-2xl font-semibold mb-4 text-gray-800">
             Users
           </h2>
 
-          <div className="bg-white rounded-xl shadow border p-4">
+          <div className="bg-white rounded-2xl shadow-sm border p-4 divide-y">
             {data.users?.map((u, i) => (
-              <div
-                key={i}
-                className="border-b py-2 text-sm text-gray-700"
-              >
+              <div key={i} className="py-2 text-sm text-gray-700">
                 {u.username} — {u.email}
               </div>
             ))}
@@ -111,57 +279,49 @@ function AdminDashboard() {
 
         {/* BOOKINGS */}
         <div>
-          <h2 className="text-xl font-semibold mb-4 text-gray-800">
+          <h2 className="text-2xl font-semibold mb-4 text-gray-800">
             Bookings
           </h2>
 
-          <div className="bg-white rounded-xl shadow border p-4 space-y-4">
+          <div className="space-y-4">
 
             {data.bookings?.map((b) => (
               <div
                 key={b.id}
-                className="flex justify-between items-center border p-4 rounded-lg"
+                className="bg-white rounded-2xl shadow-sm border p-5 flex justify-between items-center"
               >
-
-                {/* INFO */}
                 <div>
                   <p className="font-semibold text-gray-900">
                     {b.room_name}
                   </p>
-                  <p className="text-sm text-gray-600">
-                    ₱{b.price}
-                  </p>
+                  <p className="text-gray-600">₱{b.price}</p>
                   <p className="text-xs text-gray-500">
                     Status: {b.status}
                   </p>
                 </div>
 
-                {/* ACTIONS */}
                 <div className="flex gap-2">
-
                   <button
                     onClick={() => updateStatus(b.id, "approved")}
-                    className="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600"
+                    className="bg-green-500 hover:bg-green-600 text-white px-3 py-1 rounded-lg"
                   >
                     Approve
                   </button>
 
                   <button
                     onClick={() => updateStatus(b.id, "rejected")}
-                    className="bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600"
+                    className="bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-1 rounded-lg"
                   >
                     Reject
                   </button>
 
                   <button
                     onClick={() => deleteBooking(b.id)}
-                    className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600"
+                    className="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded-lg"
                   >
                     Delete
                   </button>
-
                 </div>
-
               </div>
             ))}
 

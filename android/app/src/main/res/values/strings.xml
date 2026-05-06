@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Zenvora</string>
+    <string name="title_activity_main">Zenvora</string>
+    <string name="package_name">com.Zenvora.app</string>
+    <string name="custom_url_scheme">com.Zenvora.app</string>
+</resources>

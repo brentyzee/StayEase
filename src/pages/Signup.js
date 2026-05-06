@@ -72,7 +72,7 @@ function Signup() {
           {/* LEFT */}
           <div className="w-1/2 hidden md:flex flex-col justify-center p-10 text-white">
             <h2 className="text-3xl font-light mb-4">
-              Join StayEase
+              Join Zenvora
             </h2>
             <p className="text-gray-200 text-sm">
               Create an account and start booking with ease.
