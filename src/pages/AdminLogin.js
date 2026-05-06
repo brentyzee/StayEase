@@ -9,7 +9,7 @@ function AdminLogin() {
 
   const handleLogin = async () => {
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/admin-login/", {
+      const res = await fetch("http://127.20.10.3:8000/api/admin-login/", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

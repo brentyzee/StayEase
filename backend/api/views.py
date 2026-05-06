@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate
 
@@ -56,7 +58,7 @@ def create_booking(request):
     try:
         room = Room.objects.get(id=request.data.get("room_id"))
 
-        Booking.objects.create(
+        booking = Booking.objects.create(
             user=request.user,
             room=room,
             check_in=request.data.get("check_in"),
@@ -64,7 +66,15 @@ def create_booking(request):
             guests=request.data.get("guests"),
         )
 
-        return Response({"message": "Booking created"})
+        return Response({
+            "message": "Booking created",
+            "booking": {
+                "id": booking.id,
+                "check_in": booking.check_in,
+                "check_out": booking.check_out,
+                "guests": booking.guests,
+            }
+        })
 
     except Room.DoesNotExist:
         return Response({"error": "Room not found"}, status=404)
@@ -193,23 +203,43 @@ def admin_analytics(request):
     })
 
 
+
+
+
 # ================= GET ROOMS =================
 @api_view(['GET'])
 def get_rooms(request):
+
     rooms = Room.objects.all()
 
-    data = [
-        {
+    data = []
+
+    for r in rooms:
+
+        bookings = Booking.objects.filter(
+            room=r,
+            status="approved"
+        )
+
+        unavailable_dates = []
+
+        for b in bookings:
+
+            current = b.check_in
+
+            while current <= b.check_out:
+                unavailable_dates.append(str(current))
+                current += timedelta(days=1)
+
+        data.append({
             "id": r.id,
             "name": r.name,
             "price": r.price,
-            "image": r.image.url if r.image else None,  # ✅ URL FOR IMAGE
-        }
-        for r in rooms
-    ]
+            "image": r.image.url if r.image else None,
+            "unavailable_dates": unavailable_dates,
+        })
 
     return Response(data)
-
 
 # ================= ADD ROOM (ADMIN) =================
 
@@ -270,3 +300,21 @@ def delete_room(request, id):
         return Response({"message": "Room deleted"})
     except Room.DoesNotExist:
         return Response({"error": "Room not found"}, status=404)
+    
+    
+@api_view(["PUT"])
+@permission_classes([IsAuthenticated])
+def pay_booking(request, booking_id):
+    try:
+        booking = Booking.objects.get(id=booking_id)
+
+        booking.payment_method = request.data.get("payment_method")
+        booking.reference_code = request.data.get("reference_code")
+        booking.payment_status = request.data.get("payment_status")
+
+        booking.save()
+
+        return Response({"message": "Payment submitted"})
+
+    except Booking.DoesNotExist:
+        return Response({"error": "Booking not found"}, status=404)

@@ -3,6 +3,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import RoomDetails from "./pages/RoomDetails";
+import PaymentPage from "./pages/PaymentPage";
 import ProtectedRoute from "./components/ProtectedRoute";
 import MyBookings from "./pages/MyBookings";
 import AdminLogin from "./pages/AdminLogin";
@@ -20,6 +21,7 @@ function App() {
 <Route path="/admin-login" element={<AdminLogin />} />
 <Route path="/admin" element={<AdminDashboard />} />
 <Route path="/admin-dashboard" element={<AdminDashboard />} />
+     <Route path="/payment" element={<PaymentPage />} /> 
       {/* PROTECTED ROUTE */}
       <Route
         path="/room"

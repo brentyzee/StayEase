@@ -20,7 +20,7 @@ function Login() {
   // LOGIN FUNCTION
   const handleLogin = async () => {
     try {
-      const res = await fetch("http://127.0.0.1:8000/api/login/", {
+      const res = await fetch("http://127.20.10.3:8000/api/login/", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

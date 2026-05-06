@@ -19,4 +19,6 @@ urlpatterns = [
 
     path('update-room/<int:id>/', views.update_room),
     path('delete-room/<int:id>/', views.delete_room),
+
+    path("pay-booking/<int:booking_id>/", views.pay_booking),
 ]

@@ -37,8 +37,12 @@ class Booking(models.Model):
     guests = models.IntegerField()
 
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="pending")
+    payment_method = models.CharField(max_length=50, blank=True, null=True)
+reference_code = models.CharField(max_length=100, blank=True, null=True)
+payment_status = models.CharField(max_length=50, default="unpaid")
 
-    def __str__(self):
+
+def __str__(self):
         return f"{self.room.name} - {self.user.username}"
 
 

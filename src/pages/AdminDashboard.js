@@ -24,7 +24,7 @@ function AdminDashboard() {
   }, [token]);
 
   const fetchDashboard = async () => {
-    const res = await fetch("http://127.0.0.1:8000/api/admin-dashboard/", {
+    const res = await fetch("http://127.20.10.3:8000/api/admin-dashboard/", {
       headers: { Authorization: `Token ${token}` },
     });
     const result = await res.json();
@@ -32,7 +32,7 @@ function AdminDashboard() {
   };
 
   const fetchAnalytics = async () => {
-    const res = await fetch("http://127.0.0.1:8000/api/admin-analytics/", {
+    const res = await fetch("http://127.20.10.3:8000/api/admin-analytics/", {
       headers: { Authorization: `Token ${token}` },
     });
     const result = await res.json();
@@ -40,7 +40,7 @@ function AdminDashboard() {
   };
 
   const fetchRooms = async () => {
-    const res = await fetch("http://127.0.0.1:8000/api/rooms/");
+    const res = await fetch("http://127.20.10.3:8000/api/rooms/");
     const result = await res.json();
     setRooms(result);
   };
@@ -51,7 +51,7 @@ function AdminDashboard() {
     formData.append("price", price);
     if (image) formData.append("image", image);
 
-    const res = await fetch("http://127.0.0.1:8000/api/add-room/", {
+    const res = await fetch("http://127.20.10.3:8000/api/add-room/", {
       method: "POST",
       headers: { Authorization: `Token ${token}` },
       body: formData,
@@ -81,7 +81,7 @@ function AdminDashboard() {
     if (image) formData.append("image", image);
 
     const res = await fetch(
-      `http://127.0.0.1:8000/api/update-room/${editingRoom.id}/`,
+      `http://127.20.10.3:8000/api/update-room/${editingRoom.id}/`,
       {
         method: "PUT",
         headers: { Authorization: `Token ${token}` },
@@ -97,7 +97,7 @@ function AdminDashboard() {
   };
 
   const deleteRoom = async (id) => {
-    await fetch(`http://127.0.0.1:8000/api/delete-room/${id}/`, {
+    await fetch(`http://127.20.10.3:8000/api/delete-room/${id}/`, {
       method: "DELETE",
       headers: { Authorization: `Token ${token}` },
     });
@@ -112,7 +112,7 @@ function AdminDashboard() {
   };
 
   const deleteBooking = async (id) => {
-    await fetch(`http://127.0.0.1:8000/api/delete-booking/${id}/`, {
+    await fetch(`http://127.20.10.3:8000/api/delete-booking/${id}/`, {
       method: "DELETE",
       headers: { Authorization: `Token ${token}` },
     });
@@ -120,7 +120,7 @@ function AdminDashboard() {
   };
 
   const updateStatus = async (id, status) => {
-    await fetch(`http://127.0.0.1:8000/api/update-booking/${id}/`, {
+    await fetch(`http://127.20.10.3:8000/api/update-booking/${id}/`, {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
@@ -130,6 +130,10 @@ function AdminDashboard() {
     });
     fetchDashboard();
   };
+
+const daysInMonth = Array.from({ length: 31 }, (_, i) => i + 1);
+
+const currentMonth = "2026-05";
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -230,7 +234,7 @@ function AdminDashboard() {
                 className="bg-white rounded-2xl shadow-sm border overflow-hidden hover:shadow-lg transition"
               >
                 <img
-                  src={`http://127.0.0.1:8000${room.image}`}
+                  src={`http://127.20.10.3:8000${room.image}`}
                   className="w-full h-48 object-cover"
                 />
 
@@ -261,6 +265,158 @@ function AdminDashboard() {
 
           </div>
         </div>
+
+{/* RESERVATION CALENDAR */}
+<div className="mb-16">
+
+  <div className="flex justify-between items-center mb-8">
+
+    <div>
+      <h2 className="text-3xl font-semibold text-gray-900">
+        Reservation Calendar
+      </h2>
+
+      <p className="text-gray-500 mt-1">
+        Room availability and bookings
+      </p>
+    </div>
+
+  </div>
+
+  <div className="bg-white rounded-3xl shadow-xl overflow-x-auto border">
+
+    {/* DAYS HEADER */}
+    <div className="flex bg-gray-100 border-b">
+
+      <div className="w-48 min-w-[200px] p-4 font-semibold border-r">
+        Room
+      </div>
+
+      {daysInMonth.map((day) => (
+        <div
+          key={day}
+          className="p-3 min-w-[60px] border-r text-center font-semibold"
+        >
+          {day}
+        </div>
+      ))}
+
+    </div>
+
+    {/* ROOM ROWS */}
+    {rooms.map((room) => (
+
+      <div
+        key={room.id}
+        className="flex border-b"
+      >
+
+        {/* ROOM NAME */}
+        <div className="w-48 min-w-[200px] p-4 font-medium border-r bg-white">
+          {room.name}
+        </div>
+
+        {/* DAYS */}
+        {daysInMonth.map((day) => {
+
+          const formattedDay =
+             `${currentMonth}-${String(day).padStart(2, "0")}`;
+
+          const booked =
+            room.unavailable_dates?.includes(formattedDay);
+
+          return (
+            <div
+              key={day}
+              className="h-14 min-w-[60px] border-r flex items-center justify-center"
+            >
+
+              {booked ? (
+                <div className="w-8 h-8 rounded bg-red-400"></div>
+              ) : (
+                <div className="w-8 h-8 rounded bg-green-400"></div>
+              )}
+
+            </div>
+          );
+        })}
+
+      </div>
+
+    ))}
+
+  </div>
+
+  {/* LEGEND */}
+  <div className="flex gap-6 mt-6">
+
+    <div className="flex items-center gap-2">
+      <div className="w-5 h-5 bg-green-400 rounded"></div>
+      <p className="text-sm text-gray-600">Available</p>
+    </div>
+
+    <div className="flex items-center gap-2">
+      <div className="w-5 h-5 bg-red-400 rounded"></div>
+      <p className="text-sm text-gray-600">Booked</p>
+    </div>
+
+  </div>
+
+</div>
+    {/* ROOMS */}
+    {rooms.map((room) => (
+
+      <div
+        key={room.id}
+        className="grid grid-cols-8 border-b items-center"
+      >
+
+        {/* ROOM NAME */}
+        <div className="p-4 font-medium bg-gray-50 border-r">
+          {room.name}
+        </div>
+
+       {/* DAYS */}
+{daysInMonth.map((day) => {
+
+  const formattedDay = `${currentMonth}-${String(day).padStart(2, "0")}`;
+
+  const booked =
+    room.unavailable_dates?.includes(formattedDay);
+
+  return (
+    <div
+      key={day}
+      className="h-14 min-w-[60px] border-r flex items-center justify-center"
+    >
+
+      {booked ? (
+        <div className="w-8 h-8 rounded bg-red-400"></div>
+      ) : (
+        <div className="w-8 h-8 rounded bg-green-400"></div>
+      )}
+
+    </div>
+  );
+
+})}
+
+  {/* LEGEND */}
+  <div className="flex gap-6 mt-6">
+
+    <div className="flex items-center gap-2">
+      <div className="w-5 h-5 bg-green-400 rounded"></div>
+      <p className="text-sm text-gray-600">Available</p>
+    </div>
+
+    <div className="flex items-center gap-2">
+      <div className="w-5 h-5 bg-red-400 rounded"></div>
+      <p className="text-sm text-gray-600">Booked</p>
+    </div>
+
+  </div>
+      </div>))}
+</div>
 
         {/* USERS */}
         <div className="mb-12">
@@ -300,6 +456,10 @@ function AdminDashboard() {
                   </p>
                 </div>
 
+                <p>Payment: {b.payment_status}</p>
+<p>Method: {b.payment_method}</p>
+<p>Reference: {b.reference_code}</p>
+
                 <div className="flex gap-2">
                   <button
                     onClick={() => updateStatus(b.id, "approved")}
@@ -329,7 +489,7 @@ function AdminDashboard() {
         </div>
 
       </div>
-    </div>
+    
   );
 }
 

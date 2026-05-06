@@ -21,7 +21,7 @@ function Signup() {
     }
 
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/signup/", {
+      const response = await fetch("http://127.20.10.3:8000/api/signup/", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

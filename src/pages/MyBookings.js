@@ -8,7 +8,7 @@ function MyBookings() {
     const fetchBookings = async () => {
       const token = localStorage.getItem("token");
 
-      const res = await fetch("http://127.0.0.1:8000/api/my-bookings/", {
+      const res = await fetch("http://127.20.10.3:8000/api/my-bookings/", {
         headers: {
           "Authorization": `Token ${token}`,
         },
